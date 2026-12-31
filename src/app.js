@@ -14,6 +14,7 @@ const LS_FUNDA = "pokeca_judge_funda_overrides_v1";
 const LS_HIST = "pokeca_judge_history_v1";
 const LS_API_SETTINGS = "pokeca_judge_api_settings_v1";
 const LS_API_CACHE = "pokeca_judge_api_cache_v1";
+const DEFAULT_API_PROXY_URL = "https://lucky-hall-6c85.yunone0608.workers.dev";
 const API_CACHE_TTL_MS = 24 * 3600 * 1000;
 
 const VERDICT_LABELS = {
@@ -36,7 +37,14 @@ const state = {
   deferredInstallPrompt: null,
   fundaOverrides: loadLS(LS_FUNDA, {}),
   history: loadLS(LS_HIST, []),
-  apiSettings: loadLS(LS_API_SETTINGS, { proxyUrl: "", autoFetch: true, factor: 1.0 }),
+  apiSettings: (() => {
+    const saved = loadLS(LS_API_SETTINGS, null);
+    return {
+      proxyUrl: (saved?.proxyUrl || DEFAULT_API_PROXY_URL).trim(),
+      autoFetch: saved?.autoFetch !== false,
+      factor: Number(saved?.factor) || 1.0
+    };
+  })(),
   apiCache: loadLS(LS_API_CACHE, {}),
   fetchingCardId: null
 };

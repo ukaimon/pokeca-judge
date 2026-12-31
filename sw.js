@@ -1,4 +1,4 @@
-const CACHE_NAME = "pokeca-judge-v7";
+const CACHE_NAME = "pokeca-judge-v8";
 const NETWORK_TIMEOUT_MS = 2000;
 
 const PRECACHE_URLS = [
