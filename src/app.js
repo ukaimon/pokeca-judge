@@ -772,6 +772,27 @@ function bindEvents() {
     $("pwaInstallWrap").classList.add("hidden");
   });
 
+  // Force refresh button inside Help modal (clears SW caches and reloads)
+  const reloadBtn = $("btnForceReload");
+  if (reloadBtn) {
+    reloadBtn.addEventListener("click", async () => {
+      reloadBtn.disabled = true;
+      reloadBtn.textContent = "更新中...";
+      try {
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ("serviceWorker" in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.update().catch(() => null)));
+        }
+      } finally {
+        location.reload();
+      }
+    });
+  }
+
   // Offline / Online indicator
   const syncOnlineStatus = () => {
     $("offlinePill").classList.toggle("hidden", navigator.onLine);
@@ -784,7 +805,24 @@ function bindEvents() {
 async function registerServiceWorker() {
   if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
   try {
-    await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (hadController && !reloading) {
+        reloading = true;
+        location.reload();
+      }
+    });
+    const reg = await navigator.serviceWorker.register("./sw.js", {
+      scope: "./",
+      updateViaCache: "none"
+    });
+    reg.update().catch(() => null);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        reg.update().catch(() => null);
+      }
+    });
   } catch {
     // Non-fatal in unsupported local environments
   }

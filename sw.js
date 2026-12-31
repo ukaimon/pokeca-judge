@@ -1,5 +1,5 @@
-const CACHE_NAME = "pokeca-judge-v4";
-const JSON_TIMEOUT_MS = 2500;
+const CACHE_NAME = "pokeca-judge-v5";
+const NETWORK_TIMEOUT_MS = 2000;
 
 const PRECACHE_URLS = [
   "./",
@@ -19,7 +19,17 @@ self.addEventListener("install", event => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then(cache => cache.addAll(PRECACHE_URLS))
+      .then(cache =>
+        Promise.all(
+          PRECACHE_URLS.map(url =>
+            fetch(new Request(url, { cache: "no-cache" }))
+              .then(res => {
+                if (res && res.ok) return cache.put(url, res);
+              })
+              .catch(() => null)
+          )
+        )
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -35,10 +45,19 @@ self.addEventListener("activate", event => {
   );
 });
 
-function fetchWithTimeout(request, timeoutMs) {
+function fetchWithTimeout(request, timeoutMs, bypassHttpCache = false) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("timeout")), timeoutMs);
-    fetch(request)
+    const req = bypassHttpCache
+      ? new Request(request.url, {
+          method: request.method,
+          headers: request.headers,
+          cache: "no-cache",
+          credentials: request.credentials,
+          redirect: request.redirect
+        })
+      : request;
+    fetch(req)
       .then(res => {
         clearTimeout(timer);
         resolve(res);
@@ -53,54 +72,35 @@ function fetchWithTimeout(request, timeoutMs) {
 async function networkFirstWithTimeout(request, timeoutMs) {
   const cache = await caches.open(CACHE_NAME);
   try {
-    const res = await fetchWithTimeout(request, timeoutMs);
+    const res = await fetchWithTimeout(request, timeoutMs, true);
     if (res && res.ok) {
       cache.put(request, res.clone());
-    }
-    return res;
-  } catch {
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    throw new Error("Offline and no cached copy available");
-  }
-}
-
-async function staleWhileRevalidate(request) {
-  const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(request);
-  const networkPromise = fetch(request)
-    .then(res => {
-      if (res && (res.ok || res.type === "opaque")) {
-        cache.put(request, res.clone());
-      }
       return res;
-    })
-    .catch(() => null);
-
-  if (cached) {
-    return cached;
+    }
+    throw new Error(`HTTP ${res?.status}`);
+  } catch {
+    const cached = await cache.match(request, { ignoreSearch: true });
+    if (cached) return cached;
+    if (request.mode === "navigate") {
+      const fallback = await cache.match("./index.html");
+      if (fallback) return fallback;
+    }
+    return new Response("Offline", { status: 503, statusText: "Service Unavailable" });
   }
-  const networkRes = await networkPromise;
-  if (networkRes) return networkRes;
-  if (request.mode === "navigate") {
-    const fallback = await cache.match("./index.html");
-    if (fallback) return fallback;
-  }
-  return new Response("Offline", { status: 503, statusText: "Service Unavailable" });
 }
 
-async function cacheFirstCdn(request) {
+async function cacheFirstAsset(request, timeoutMs = 4000) {
   const cache = await caches.open(CACHE_NAME);
   const cached = await cache.match(request);
   if (cached) return cached;
   try {
-    const res = await fetchWithTimeout(request, 4000);
+    const res = await fetchWithTimeout(request, timeoutMs, false);
     if (res && (res.ok || res.type === "opaque")) {
       cache.put(request, res.clone());
     }
     return res;
   } catch {
-    return new Response("", { status: 504, statusText: "CDN Offline" });
+    return new Response("", { status: 504, statusText: "Asset Offline" });
   }
 }
 
@@ -112,19 +112,20 @@ self.addEventListener("fetch", event => {
 
   // Chart.js CDN: Cache-first (immutable versioned asset)
   if (url.origin === "https://cdn.jsdelivr.net") {
-    event.respondWith(cacheFirstCdn(request));
+    event.respondWith(cacheFirstAsset(request));
     return;
   }
 
   // Only handle same-origin requests
   if (url.origin !== self.location.origin) return;
 
-  // Config & Data JSON: Network-first with short timeout for weak-signal resilience
-  if (url.pathname.endsWith(".json") && !url.pathname.endsWith("manifest.json")) {
-    event.respondWith(networkFirstWithTimeout(request, JSON_TIMEOUT_MS));
+  // Icons: Cache-first
+  if (url.pathname.includes("/icons/")) {
+    event.respondWith(cacheFirstAsset(request));
     return;
   }
 
-  // App shell (HTML / JS / manifest / icons): Stale-While-Revalidate for instant launch
-  event.respondWith(staleWhileRevalidate(request));
+  // HTML / JS / JSON / manifest: Network-first with 2s timeout + ETag revalidation
+  // Always reflects updates immediately when online, falls back to cache offline/weak signal
+  event.respondWith(networkFirstWithTimeout(request, NETWORK_TIMEOUT_MS));
 });
