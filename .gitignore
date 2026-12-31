@@ -5,7 +5,9 @@ gemini-code-*.json
 gemini-code-*.html
 pokeca_judge.html
 
-# OS / Editor
+# OS / Editor / Python
 .DS_Store
 Thumbs.db
 desktop.ini
+__pycache__/
+*.pyc

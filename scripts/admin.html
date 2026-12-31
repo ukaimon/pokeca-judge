@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ポケカ店頭判定｜カード管理ツール</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --ok-bg: #dcfce7;
+      --ok-fg: #15803d;
+      --err-bg: #fee2e2;
+      --err-fg: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    header {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    h1 { margin: 0; font-size: 16px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-ok { background: #15803d; color: #fff; border-color: #15803d; }
+    .btn-danger { color: var(--err-fg); border-color: #fca5a5; background: #fff5f5; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .status-bar {
+      margin: 12px 18px 0;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-weight: 600;
+      display: none;
+    }
+    .status-ok { display: block; background: var(--ok-bg); color: var(--ok-fg); }
+    .status-err { display: block; background: var(--err-bg); color: var(--err-fg); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 14px;
+      padding: 14px 18px 36px;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .panel h2 { margin: 0 0 10px; font-size: 14px; }
+    .muted { color: var(--muted); font-size: 11px; }
+
+    input[type="text"], input[type="number"], input[type="date"], select {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 13px;
+      background: #fff;
+    }
+    label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+
+    .card-list {
+      max-height: 68vh;
+      overflow-y: auto;
+      margin-top: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .card-row {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-row:last-child { border-bottom: none; }
+    .card-row:hover { background: #f8fafc; }
+    .card-row.active { background: var(--accent-soft); }
+    .badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .badge-empty { background: #fef3c7; color: #b45309; }
+    .section-sep { border-top: 1px dashed var(--border); margin: 12px 0; padding-top: 10px; }
+    .check-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 6px 0 10px; }
+    .check-row label { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 12px; color: var(--text); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>ポケカ店頭判定｜PCカード管理ツール</h1>
+      <div class="muted">data/cards_master.csv（Excel編集可）と data/cards.json を連動管理します</div>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="btnNew">＋ 新規カード追加</button>
+      <button class="btn" id="btnReloadCsv">CSV再同期（Excel編集後）</button>
+      <a class="btn" href="/index.html" target="_blank">アプリ画面プレビュー ↗</a>
+      <button class="btn btn-ok" id="btnPush">GitHubへ公開（Push）</button>
+    </div>
+  </header>
+
+  <div id="statusBar" class="status-bar"></div>
+
+  <div class="layout">
+    <!-- Left: Card List & Catalog Importer -->
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      <section class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h2 style="margin:0;">登録カード一覧</h2>
+          <span class="muted" id="listCount">0枚</span>
+        </div>
+        <div class="grid-2" style="margin-bottom:6px;">
+          <input type="text" id="filterQuery" placeholder="型番・名前・パック名で絞込" />
+          <select id="filterRarity">
+            <option value="ALL">レアリティ: すべて</option>
+            <option value="SAR">SAR</option>
+            <option value="SR">SR</option>
+            <option value="UR">UR</option>
+            <option value="AR">AR</option>
+            <option value="PROMO">PROMO</option>
+            <option value="EMPTY">相場未入力のみ</option>
+          </select>
+        </div>
+        <div class="card-list" id="cardList"></div>
+      </section>
+
+      <section class="panel">
+        <h2>パック一括取り込み（TCGdex 日本語）</h2>
+        <div class="muted" style="margin-bottom:8px;">
+          型番・カード名・レアリティ・収録弾だけをまとめて追加します（相場は上書きしません）。
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="impSets">パックID（カンマ区切り）</label>
+            <input type="text" id="impSets" placeholder="例: SV2a, SV8a, SV4a" value="SV2a" />
+          </div>
+          <div>
+            <label for="impLimit">1パック上限（0=全件）</label>
+            <input type="number" id="impLimit" value="0" min="0" />
+          </div>
+        </div>
+        <label>取り込むレアリティ</label>
+        <div class="check-row" id="impRarities">
+          <label><input type="checkbox" value="SAR" checked /> SAR</label>
+          <label><input type="checkbox" value="SR" checked /> SR</label>
+          <label><input type="checkbox" value="UR" checked /> UR</label>
+          <label><input type="checkbox" value="AR" /> AR</label>
+          <label><input type="checkbox" value="SSR" /> SSR</label>
+          <label><input type="checkbox" value="PROMO" /> PROMO</label>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" id="btnImport">カタログ一括取り込み</button>
+          <button class="btn" id="btnShowSets">SVパックID一覧を見る</button>
+        </div>
+        <div id="setListBox" class="muted" style="margin-top:8px; max-height:140px; overflow-y:auto;"></div>
+      </section>
+    </div>
+
+    <!-- Right: Card Editor -->
+    <section class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+        <h2 style="margin:0;" id="formTitle">カード編集</h2>
+        <a class="btn" id="btnSnkrOpen" href="https://snkrdunk.com/" target="_blank" rel="noopener noreferrer">スニダンで相場を見る ↗</a>
+      </div>
+
+      <input type="hidden" id="f_id" />
+      <div class="grid-2">
+        <div><label for="f_name">カード名 *</label><input type="text" id="f_name" placeholder="例: リザードンex" /></div>
+        <div><label for="f_code">型番</label><input type="text" id="f_code" placeholder="例: SV2a 201/165" /></div>
+      </div>
+      <div class="grid-3">
+        <div><label for="f_rarity">レアリティ</label><input type="text" id="f_rarity" placeholder="SAR / SR / PROMO" /></div>
+        <div><label for="f_set_name">収録弾</label><input type="text" id="f_set_name" placeholder="ポケモンカード151" /></div>
+        <div><label for="f_price_updated_at">相場更新日</label><input type="date" id="f_price_updated_at" /></div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label for="f_snkrdunk_url">スニダンURL（空欄ならカード名＋型番で検索リンクを自動生成）</label>
+        <input type="text" id="f_snkrdunk_url" placeholder="https://snkrdunk.com/..." />
+      </div>
+
+      <div class="section-sep">
+        <label style="color:var(--text); font-size:12px; margin-bottom:6px;">PSA販売相場・店頭基準価格（未入力=0でも登録可）</label>
+        <div class="grid-3">
+          <div><label for="f_psa10">PSA10相場(円)</label><input type="number" id="f_psa10" step="500" /></div>
+          <div><label for="f_psa9">PSA9相場(円)</label><input type="number" id="f_psa9" step="500" /></div>
+          <div><label for="f_psa8">PSA8相場(円)</label><input type="number" id="f_psa8" step="500" /></div>
+        </div>
+        <div class="grid-3">
+          <div><label for="f_default_buy_price">初期店頭価格(円)</label><input type="number" id="f_default_buy_price" step="500" /></div>
+          <div><label for="f_vol_30d_total">30日販売数(合計)</label><input type="number" id="f_vol_30d_total" min="0" /></div>
+          <div><label for="f_avg_days_to_sell">平均売却日数</label><input type="number" id="f_avg_days_to_sell" min="1" value="10" /></div>
+        </div>
+        <div class="grid-3">
+          <div><label for="f_pop_total">PSA総鑑定枚数(参考)</label><input type="number" id="f_pop_total" min="0" /></div>
+          <div><label for="f_pop_10">PSA10枚数(参考)</label><input type="number" id="f_pop_10" min="0" /></div>
+          <div><label for="f_pop_growth_30d_pct">Pop30日増減(%)</label><input type="number" id="f_pop_growth_30d_pct" step="0.1" /></div>
+        </div>
+      </div>
+
+      <div class="section-sep">
+        <label style="color:var(--text); font-size:12px; margin-bottom:6px;">ファンダメンタル5軸（0〜3段階）</label>
+        <div class="grid-5">
+          <div><label for="f_funda_ip">IP人気</label><select id="f_funda_ip"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+          <div><label for="f_funda_prestige">格・絵</label><select id="f_funda_prestige"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+          <div><label for="f_funda_catalyst">材料</label><select id="f_funda_catalyst"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+          <div><label for="f_funda_overseas">海外</label><select id="f_funda_overseas"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+          <div><label for="f_funda_supply">供給</label><select id="f_funda_supply"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+        </div>
+        <div class="grid-2">
+          <div><label for="f_funda_headline">1行ヘッドライン</label><input type="text" id="f_funda_headline" placeholder="例: 定番人気・海外需要堅調" /></div>
+          <div><label for="f_trend_30d_pct">30日トレンド%(空欄で自動計算)</label><input type="number" id="f_trend_30d_pct" step="0.1" placeholder="空欄=自動" /></div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="btn btn-primary" id="btnSave">保存（CSV & JSON更新）</button>
+        <button class="btn btn-danger" id="btnDelete">このカードを削除</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const FIELDS = [
+      "id", "name", "code", "rarity", "set_name", "snkrdunk_url",
+      "psa10", "psa9", "psa8", "default_buy_price",
+      "vol_30d_total", "avg_days_to_sell", "trend_30d_pct",
+      "pop_total", "pop_10", "pop_growth_30d_pct", "price_updated_at",
+      "funda_ip", "funda_prestige", "funda_catalyst", "funda_overseas", "funda_supply",
+      "funda_headline"
+    ];
+    let cards = [];
+    let selectedId = null;
+
+    const $ = id => document.getElementById(id);
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+    function norm(s) {
+      return String(s ?? "").normalize("NFKC").toLowerCase().replace(/[\u3041-\u3096]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60)).replace(/\s+/g, "");
+    }
+    function showStatus(msg, ok = true) {
+      const el = $("statusBar");
+      el.textContent = msg;
+      el.className = `status-bar ${ok ? "status-ok" : "status-err"}`;
+    }
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function snkrUrlOf(c) {
+      if (c.snkrdunk_url && /^https?:\/\//i.test(c.snkrdunk_url)) return c.snkrdunk_url;
+      return `https://snkrdunk.com/search/result?keyword=${encodeURIComponent(`${c.name || ""} ${c.code || ""} PSA10`.trim())}`;
+    }
+
+    async function api(url, opts) {
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function renderList() {
+      const q = norm($("filterQuery").value);
+      const rf = $("filterRarity").value;
+      const filtered = cards.filter(c => {
+        if (rf === "EMPTY") {
+          if (Number(c.psa10) > 0) return false;
+        } else if (rf !== "ALL") {
+          if (String(c.rarity || "").toUpperCase() !== rf) return false;
+        }
+        if (!q) return true;
+        return norm(`${c.code}${c.name}${c.rarity}${c.set_name}`).includes(q);
+      });
+      $("listCount").textContent = `${filtered.length} / 全${cards.length}枚`;
+      $("cardList").innerHTML = filtered.length
+        ? filtered.map(c => {
+            const p10 = Number(c.psa10) || 0;
+            const active = c.id === selectedId ? "active" : "";
+            return `<div class="card-row ${active}" data-id="${esc(c.id)}">
+              <div style="min-width:0;">
+                <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(c.name)}</div>
+                <div class="muted">${esc(c.code)} / ${esc(c.rarity)} / ${esc(c.set_name)}</div>
+              </div>
+              <div style="text-align:right; flex-shrink:0;">
+                <span class="badge ${p10 === 0 ? "badge-empty" : ""}">${p10 > 0 ? p10.toLocaleString() + "円" : "未入力"}</span>
+              </div>
+            </div>`;
+          }).join("")
+        : `<div class="muted" style="padding:12px;">該当するカードがありません</div>`;
+      $("cardList").querySelectorAll(".card-row").forEach(el => {
+        el.addEventListener("click", () => selectCard(el.dataset.id));
+      });
+    }
+
+    function fillForm(c) {
+      FIELDS.forEach(k => {
+        const el = $(`f_${k}`);
+        if (el) el.value = c[k] ?? "";
+      });
+      $("formTitle").textContent = c.id ? `カード編集: ${c.name}` : "新規カード追加";
+      $("btnSnkrOpen").href = snkrUrlOf(c);
+      $("btnDelete").disabled = !c.id;
+    }
+
+    function selectCard(id) {
+      selectedId = id;
+      const c = cards.find(x => x.id === id);
+      if (c) fillForm(c);
+      renderList();
+    }
+
+    function startNew() {
+      selectedId = null;
+      fillForm({
+        id: "", name: "", code: "", rarity: "SAR", set_name: "", snkrdunk_url: "",
+        psa10: 0, psa9: 0, psa8: 0, default_buy_price: 0,
+        vol_30d_total: 0, avg_days_to_sell: 10, trend_30d_pct: "",
+        pop_total: 0, pop_10: 0, pop_growth_30d_pct: 0,
+        price_updated_at: todayStr(),
+        funda_ip: 1, funda_prestige: 1, funda_catalyst: 1, funda_overseas: 1, funda_supply: 1,
+        funda_headline: ""
+      });
+      renderList();
+      $("f_name").focus();
+    }
+
+    async function loadCards(keepId = null) {
+      const data = await api("/api/cards");
+      cards = data.cards || [];
+      if (keepId && cards.some(c => c.id === keepId)) {
+        selectCard(keepId);
+      } else if (cards.length) {
+        selectCard(cards[0].id);
+      } else {
+        startNew();
+      }
+    }
+
+    $("filterQuery").addEventListener("input", renderList);
+    $("filterRarity").addEventListener("change", renderList);
+    $("btnNew").addEventListener("click", startNew);
+
+    ["f_name", "f_code", "f_snkrdunk_url"].forEach(id => {
+      $(id).addEventListener("input", () => {
+        $("btnSnkrOpen").href = snkrUrlOf({
+          name: $("f_name").value, code: $("f_code").value, snkrdunk_url: $("f_snkrdunk_url").value
+        });
+      });
+    });
+
+    $("btnSave").addEventListener("click", async () => {
+      try {
+        const card = {};
+        FIELDS.forEach(k => { card[k] = $(`f_${k}`).value; });
+        card.is_dummy = "false";
+        const res = await api("/api/cards/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ card })
+        });
+        showStatus(`保存しました（全${res.sync.count}枚を data/cards.json に反映済み）`);
+        await loadCards(res.id);
+      } catch (e) {
+        showStatus(e.message, false);
+      }
+    });
+
+    $("btnDelete").addEventListener("click", async () => {
+      const cid = $("f_id").value;
+      if (!cid || !confirm("このカードを削除しますか？")) return;
+      try {
+        const res = await api("/api/cards/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: cid })
+        });
+        showStatus(`削除しました（残り${res.sync.count}枚）`);
+        await loadCards();
+      } catch (e) {
+        showStatus(e.message, false);
+      }
+    });
+
+    $("btnReloadCsv").addEventListener("click", async () => {
+      try {
+        const res = await api("/api/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        showStatus(`CSVから再同期しました（全${res.sync.count}枚）`);
+        await loadCards(selectedId);
+      } catch (e) {
+        showStatus(e.message, false);
+      }
+    });
+
+    $("btnPush").addEventListener("click", async () => {
+      const btn = $("btnPush");
+      btn.disabled = true;
+      try {
+        const res = await api("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        showStatus(`${res.message}（1〜2分後にスマホURLへ反映されます）`);
+      } catch (e) {
+        showStatus(`Pushエラー: ${e.message}`, false);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("btnShowSets").addEventListener("click", async () => {
+      $("setListBox").textContent = "取得中...";
+      try {
+        const res = await api("/api/catalog/sets?prefix=sv");
+        $("setListBox").innerHTML = (res.sets || [])
+          .map(s => `<span style="display:inline-block;margin:2px 6px 2px 0;"><b>${esc(s.id)}</b>: ${esc(s.name)}</span>`)
+          .join("");
+      } catch (e) {
+        $("setListBox").textContent = `取得エラー: ${e.message}`;
+      }
+    });
+
+    $("btnImport").addEventListener("click", async () => {
+      const btn = $("btnImport");
+      const sets = $("impSets").value.trim();
+      const rarities = [...$("impRarities").querySelectorAll("input:checked")].map(el => el.value);
+      const limit = Number($("impLimit").value) || 0;
+      if (!sets) { showStatus("パックIDを入力してください", false); return; }
+      btn.disabled = true;
+      showStatus("TCGdexからカタログを取得中...（10〜30秒ほどお待ちください）");
+      try {
+        const res = await api("/api/catalog/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sets, rarities, limit_per_set: limit })
+        });
+        showStatus(`新規${res.added_count}枚を取り込みました（合計${res.total_cards}枚）` + (res.errors?.length ? ` / 注意: ${res.errors.join(", ")}` : ""));
+        await loadCards(selectedId);
+      } catch (e) {
+        showStatus(`取込エラー: ${e.message}`, false);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    loadCards().catch(e => showStatus(e.message, false));
+  </script>
+</body>
+</html>

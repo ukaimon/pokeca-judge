@@ -230,6 +230,53 @@
     }
     .search-item:last-child { border-bottom: none; }
     .search-item:hover { background: #f8fafc; }
+    .search-meta-item {
+      padding: 6px 10px;
+      font-size: 11px;
+      color: var(--muted);
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    .filter-pills {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pill-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: #bfdbfe;
+    }
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .ext-link {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-decoration: none;
+      background: var(--accent-soft);
+      border: 1px solid #bfdbfe;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
     .btn {
       border: 1px solid var(--border);
       background: #fff;
@@ -434,11 +481,21 @@
         <button class="btn btn-sm" id="btnCustom">任意カード試算</button>
       </div>
       <div id="searchArea" class="search-wrap">
-        <label class="field-label" for="searchInput">型番・カード名で検索</label>
-        <input type="text" id="searchInput" placeholder="例: 201/165, リザードン, DEMO" autocomplete="off" />
+        <div class="filter-pills" id="rarityFilters">
+          <button class="pill-btn active" data-rarity="ALL">すべて</button>
+          <button class="pill-btn" data-rarity="SAR">SAR</button>
+          <button class="pill-btn" data-rarity="SR">SR</button>
+          <button class="pill-btn" data-rarity="PROMO">プロモ</button>
+          <button class="pill-btn" data-rarity="OTHER">その他</button>
+        </div>
+        <label class="field-label" for="searchInput" id="searchLabel">型番・カード名で検索</label>
+        <input type="text" id="searchInput" placeholder="例: 201/165, りざーどん, 151" autocomplete="off" />
         <div class="search-results" id="searchResults"></div>
       </div>
-      <div id="cardMetaLine" class="muted" style="margin-top:6px;"></div>
+      <div class="meta-row">
+        <div id="cardMetaLine" class="muted" style="flex:1; min-width:0;"></div>
+        <a id="snkrdunkLink" class="ext-link" href="https://snkrdunk.com/" target="_blank" rel="noopener noreferrer">スニダン ↗</a>
+      </div>
 
       <div id="customCardBox" class="hidden" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
         <div class="row-2">

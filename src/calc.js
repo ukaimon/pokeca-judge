@@ -414,6 +414,40 @@ export function sliceWeeklyHistory(history, range = "1m") {
   return null;
 }
 
+export function normalizeSearchText(str) {
+  return String(str ?? "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\u3041-\u3096]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60))
+    .replace(/\s+/g, "");
+}
+
+export function getSnkrdunkUrl(card) {
+  if (card?.snkrdunk_url && /^https?:\/\//i.test(card.snkrdunk_url)) {
+    return card.snkrdunk_url;
+  }
+  const kw = `${card?.name || ""} ${card?.code || ""} PSA10`.trim();
+  return `https://snkrdunk.com/search/result?keyword=${encodeURIComponent(kw)}`;
+}
+
+export function filterCards(cards, { query = "", rarity = "ALL" } = {}) {
+  const q = normalizeSearchText(query);
+  const majorRarities = new Set(["SAR", "SR", "PROMO", "プロモ"]);
+  return (cards || []).filter(c => {
+    const r = String(c.rarity || "").toUpperCase();
+    if (rarity === "PROMO") {
+      if (r !== "PROMO" && c.rarity !== "プロモ") return false;
+    } else if (rarity === "OTHER") {
+      if (majorRarities.has(r) || majorRarities.has(c.rarity)) return false;
+    } else if (rarity !== "ALL") {
+      if (r !== rarity) return false;
+    }
+    if (!q) return true;
+    const hay = normalizeSearchText(`${c.code}${c.name}${c.rarity}${c.set_name}`);
+    return hay.includes(q);
+  });
+}
+
 export function buildHistoryCsv(history) {
   const headers = [
     "日時",

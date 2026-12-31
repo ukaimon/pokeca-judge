@@ -2,7 +2,8 @@
   "meta": {
     "updated_at": "2026-12-31",
     "schema_version": 1,
-    "note": "動作確認用のサンプル/ダミーデータです。実相場・Pop数に差し替えて運用してください。"
+    "card_count": 3,
+    "note": "data/cards_master.csv から生成。相場更新時は管理画面またはCSV編集後に sync_cards.py を実行してください。"
   },
   "cards": [
     {
@@ -11,6 +12,7 @@
       "name": "リザードンex",
       "rarity": "SAR",
       "set_name": "ポケモンカード151",
+      "snkrdunk_url": "",
       "is_dummy": true,
       "default_buy_price": 30000,
       "price_updated_at": "2026-12-30",
@@ -718,6 +720,7 @@
       "name": "ピカチュウex【サンプル】",
       "rarity": "SAR",
       "set_name": "サンプル拡張パック",
+      "snkrdunk_url": "",
       "is_dummy": true,
       "default_buy_price": 18000,
       "price_updated_at": "2026-12-29",
@@ -1425,6 +1428,7 @@
       "name": "ゲンガー【サンプル】",
       "rarity": "AR",
       "set_name": "サンプル拡張パック",
+      "snkrdunk_url": "",
       "is_dummy": true,
       "default_buy_price": 50000,
       "price_updated_at": "2026-12-27",
@@ -2061,11 +2065,11 @@
             "volume": 0
           },
           {
-            "date": "2026-12-23",
-            "label": "26/12/23",
-            "psa10": 80000,
-            "psa9": 39800,
-            "psa8": 26200,
+            "date": "2026-12-27",
+            "label": "26/12/27",
+            "psa10": 76000,
+            "psa9": 38000,
+            "psa8": 25000,
             "volume": 1
           },
           {

@@ -1,0 +1,4 @@
+﻿id,code,name,rarity,set_name,snkrdunk_url,psa10,psa9,psa8,default_buy_price,vol_30d_total,vol_30d_10,vol_30d_9,vol_30d_8,avg_days_to_sell,trend_30d_pct,pop_total,pop_10,pop_growth_30d_pct,price_updated_at,funda_ip,funda_prestige,funda_catalyst,funda_overseas,funda_supply,funda_headline,funda_checked_at,is_dummy
+sv2a_201_165,sv2a 201/165,リザードンex,SAR,ポケモンカード151,,70000,30000,22000,30000,12,8,3,1,8,-4.2,1000,700,2.5,2026-12-30,3,3,1,2,2,定番人気・海外需要堅調（サンプル）,2026-12-30,true
+demo_002,DEMO 002/100,ピカチュウex【サンプル】,SAR,サンプル拡張パック,,46000,21000,15000,18000,9,6,2,1,10,6.5,420,315,10.5,2026-12-29,3,2,1,2,1,流動性やや不足・Pop増加ペース注意（サンプル）,2026-12-28,true
+demo_003,DEMO 003/100,ゲンガー【サンプル】,AR,サンプル拡張パック,,76000,38000,25000,50000,4,2,1,1,22,-14.5,25,20,1.2,2026-12-27,2,1,0,1,1,下落トレンド・再録懸念（サンプル）,2026-12-27,true

@@ -2,8 +2,10 @@ import {
   buildHistoryCsv,
   calcFunda,
   evaluateCard,
+  filterCards,
   fmtYen,
   getRepresentativeRankScore,
+  getSnkrdunkUrl,
   sliceWeeklyHistory,
   todayStr
 } from "./calc.js";
@@ -24,6 +26,7 @@ const state = {
   cardsMeta: null,
   selectedId: null,
   isCustom: false,
+  rarityFilter: "ALL",
   range: "1m",
   priceOverrides: {},
   chart: null,
@@ -169,6 +172,12 @@ function render() {
   $("cardMetaLine").textContent = state.isCustom
     ? "任意カード試算モード（鮮度ゲート解除中）"
     : `${r.card.code} / ${r.card.rarity} / ${r.card.set_name}（更新: ${r.card.price_updated_at}${r.card.is_dummy ? "・サンプル値" : ""}）`;
+
+  const snkrLink = $("snkrdunkLink");
+  if (snkrLink) {
+    snkrLink.href = getSnkrdunkUrl(r.card);
+    snkrLink.classList.toggle("hidden", state.isCustom && !r.card.name);
+  }
 
   $("priceSourceNote").textContent = r.card.isManualPrice
     ? "手動上書き中（鮮度ゲート解除）"
@@ -549,30 +558,55 @@ function hydrateConfigUI() {
     .join("");
 }
 
-function bindEvents() {
-  // Search
-  $("searchInput").addEventListener("input", () => {
-    const q = $("searchInput").value.trim().toLowerCase().replace(/\s+/g, "");
-    const hits = state.cards.filter(c =>
-      `${c.code}${c.name}${c.rarity}${c.set_name}`.toLowerCase().replace(/\s+/g, "").includes(q)
-    );
-    const box = $("searchResults");
-    if (!hits.length) {
-      box.innerHTML = `<div class="search-item muted">一致するカードがありません</div>`;
-    } else {
-      box.innerHTML = hits
+function renderSearchResults(openDropdown = true) {
+  const q = $("searchInput").value;
+  const hits = filterCards(state.cards, { query: q, rarity: state.rarityFilter });
+  const box = $("searchResults");
+  const maxShow = 30;
+  if (!hits.length) {
+    box.innerHTML = `<div class="search-item muted">一致するカードがありません</div>`;
+  } else {
+    const header =
+      hits.length > maxShow
+        ? `<div class="search-meta-item">${hits.length}件中 上位${maxShow}件を表示（文字入力でさらに絞込）</div>`
+        : `<div class="search-meta-item">${hits.length}件ヒット（登録全${state.cards.length}枚）</div>`;
+    box.innerHTML =
+      header +
+      hits
+        .slice(0, maxShow)
         .map(
           c =>
-            `<div class="search-item" data-id="${esc(c.id)}"><b>${esc(c.name)}</b> <span class="muted">${esc(c.code)} / ${esc(c.rarity)}</span></div>`
+            `<div class="search-item" data-id="${esc(c.id)}"><b>${esc(c.name)}</b> <span class="muted">${esc(c.code)} / ${esc(c.rarity)} / ${esc(c.set_name)}</span></div>`
         )
         .join("");
-      box.querySelectorAll(".search-item").forEach(el => {
-        el.addEventListener("click", () => selectCard(el.dataset.id));
-      });
-    }
-    box.style.display = "block";
+    box.querySelectorAll(".search-item").forEach(el => {
+      el.addEventListener("click", () => selectCard(el.dataset.id));
+    });
+  }
+  if (openDropdown) box.style.display = "block";
+}
+
+function bindEvents() {
+  // Search & Rarity Filters
+  $("searchLabel").textContent = `型番・カード名で検索（登録 ${state.cards.length}枚）`;
+  $("searchInput").addEventListener("input", () => renderSearchResults(true));
+  $("searchInput").addEventListener("focus", () => {
+    $("searchInput").select();
+    renderSearchResults(true);
   });
-  $("searchInput").addEventListener("focus", () => $("searchInput").dispatchEvent(new Event("input")));
+  $("rarityFilters")
+    .querySelectorAll(".pill-btn")
+    .forEach(btn => {
+      btn.addEventListener("click", () => {
+        $("rarityFilters")
+          .querySelectorAll(".pill-btn")
+          .forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.rarityFilter = btn.dataset.rarity;
+        $("searchInput").value = "";
+        renderSearchResults(true);
+      });
+    });
   document.addEventListener("click", e => {
     if (!e.target.closest(".search-wrap")) $("searchResults").style.display = "none";
   });
