@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ポケカ判定" />
+  <title>ポケカ店頭判定</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <script id="chartjsScript" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" async></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #e5e9f0;
+      --text: #111827;
+      --muted: #64748b;
+      --buy-bg: #dcfce7;
+      --buy-fg: #15803d;
+      --buy-bd: #86efac;
+      --con-bg: #fef3c7;
+      --con-fg: #b45309;
+      --con-bd: #fcd34d;
+      --skip-bg: #fee2e2;
+      --skip-fg: #b91c1c;
+      --skip-bd: #fca5a5;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app {
+      max-width: 430px;
+      margin: 0 auto;
+      padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Sticky Banner */
+    .sticky-banner {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+    .banner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .banner-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .banner-right { display: flex; align-items: center; gap: 6px; }
+    .verdict-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 15px;
+      border: 1px solid transparent;
+    }
+    .verdict-buy { background: var(--buy-bg); color: var(--buy-fg); border-color: var(--buy-bd); }
+    .verdict-consider { background: var(--con-bg); color: var(--con-fg); border-color: var(--con-bd); }
+    .verdict-skip { background: var(--skip-bg); color: var(--skip-fg); border-color: var(--skip-bd); }
+    .sub-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      background: #f1f5f9;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .funda-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #bfdbfe;
+    }
+    .offline-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+    }
+    .help-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .alert-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+      align-items: center;
+    }
+    .alert-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+    }
+    .gate-reason {
+      font-size: 11px;
+      color: var(--skip-fg);
+      font-weight: 600;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .kpi-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+    .kpi-label { font-size: 10px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 14px; font-weight: 800; margin-top: 1px; }
+    .kpi-sub { font-size: 10px; color: var(--muted); }
+    .pos { color: var(--buy-fg); }
+    .neg { color: var(--skip-fg); }
+
+    /* Sections */
+    .main { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .card-title { font-size: 13px; font-weight: 800; color: #0f172a; margin: 0; }
+    .muted { color: var(--muted); font-size: 11px; }
+
+    /* Error Banner */
+    .error-banner {
+      background: var(--skip-bg);
+      color: var(--skip-fg);
+      border: 1px solid var(--skip-bd);
+      border-radius: var(--radius);
+      padding: 12px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    /* Inputs */
+    label.field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 16px;
+      background: #fff;
+      color: var(--text);
+    }
+    input[type="number"]:focus, input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .search-wrap { position: relative; }
+    .search-results {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      z-index: 20;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      margin-top: 4px;
+      max-height: 220px;
+      overflow-y: auto;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+      display: none;
+    }
+    .search-item {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .search-item:last-child { border-bottom: none; }
+    .search-item:hover { background: #f8fafc; }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-danger { color: var(--skip-fg); border-color: var(--skip-bd); background: #fff5f5; }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+
+    /* Price tiles */
+    .tile {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 6px;
+      text-align: center;
+      background: #f8fafc;
+    }
+    .tile-grade { font-size: 11px; font-weight: 800; color: #334155; }
+    .tile-price { font-size: 15px; font-weight: 800; margin-top: 2px; }
+    .tile-diff { font-size: 10px; font-weight: 700; margin-top: 2px; }
+
+    /* Chart */
+    .chart-head { flex-wrap: wrap; }
+    .tabs { display: flex; gap: 3px; background: #f1f5f9; padding: 3px; border-radius: 9px; }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 4px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+    .chart-box { position: relative; height: 220px; width: 100%; }
+
+    /* Funda card */
+    .funda-score-row { display: flex; align-items: center; gap: 10px; }
+    .rank-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 900;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #bfdbfe;
+      flex-shrink: 0;
+    }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .tag-pos { background: #dcfce7; color: #166534; }
+    .tag-neg { background: #fee2e2; color: #991b1b; }
+    .tag-neu { background: #f1f5f9; color: #475569; }
+    .axis-row {
+      display: grid;
+      grid-template-columns: 96px 1fr 40px;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+      font-size: 11px;
+    }
+    .bar-bg { height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+
+    /* Accordion */
+    details.acc {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    details.acc > summary {
+      list-style: none;
+      padding: 12px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+    details.acc > summary::-webkit-details-marker { display: none; }
+    .acc-body {
+      padding: 0 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .sub-sec { padding-top: 10px; }
+    .sub-title { font-size: 12px; font-weight: 800; color: #334155; margin: 0 0 6px; }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 3px 0;
+      border-bottom: 1px dashed #e5e9f0;
+      gap: 8px;
+    }
+    .kv:last-child { border-bottom: none; }
+    .notice {
+      font-size: 11px;
+      background: #fffbeb;
+      color: #92400e;
+      border: 1px solid #fde68a;
+      border-radius: 9px;
+      padding: 7px 9px;
+      margin-top: 6px;
+    }
+    .hist-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 9px;
+      font-size: 11px;
+      margin-top: 6px;
+      background: #f8fafc;
+    }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 60;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 430px;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- Sticky Verdict Banner -->
+  <header class="sticky-banner" id="stickyBanner">
+    <div class="banner-top">
+      <div class="banner-left">
+        <span class="verdict-badge verdict-skip" id="verdictBadge">-</span>
+        <span class="sub-badge" id="subBadge">-</span>
+        <span class="funda-pill" id="fundaPill">F: -</span>
+      </div>
+      <div class="banner-right">
+        <span class="offline-pill hidden" id="offlinePill">オフライン</span>
+        <button class="help-btn" id="btnHelp" aria-label="ヘルプ">?</button>
+      </div>
+    </div>
+    <div class="alert-row" id="alertPills"></div>
+    <div class="kpi-grid">
+      <div class="kpi-box">
+        <div class="kpi-label">PSA10想定利益</div>
+        <div class="kpi-val" id="kpiProfit10">-</div>
+        <div class="kpi-sub" id="kpiTotalCost">総コスト -</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">ROI（月利目安）</div>
+        <div class="kpi-val" id="kpiRoi">-</div>
+        <div class="kpi-sub" id="kpiMonthlyRoi">-</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">PSA9損益</div>
+        <div class="kpi-val" id="kpiLoss9">-</div>
+        <div class="kpi-sub" id="kpiLoss9Ratio">-</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div id="loadError" class="error-banner hidden"></div>
+
+    <!-- Input Card -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">カード選択・店頭価格</h2>
+        <button class="btn btn-sm" id="btnCustom">任意カード試算</button>
+      </div>
+      <div id="searchArea" class="search-wrap">
+        <label class="field-label" for="searchInput">型番・カード名で検索</label>
+        <input type="text" id="searchInput" placeholder="例: 201/165, リザードン, DEMO" autocomplete="off" />
+        <div class="search-results" id="searchResults"></div>
+      </div>
+      <div id="cardMetaLine" class="muted" style="margin-top:6px;"></div>
+
+      <div id="customCardBox" class="hidden" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
+        <div class="row-2">
+          <div>
+            <label class="field-label" for="customName">カード名（任意）</label>
+            <input type="text" id="customName" placeholder="任意カード" />
+          </div>
+          <div>
+            <label class="field-label" for="customCode">型番（任意）</label>
+            <input type="text" id="customCode" placeholder="svXX 000/000" />
+          </div>
+        </div>
+        <div class="row-3" style="margin-top:6px;">
+          <div><label class="field-label" for="customP10">PSA10相場</label><input type="number" id="customP10" inputmode="numeric" value="60000" step="500" /></div>
+          <div><label class="field-label" for="customP9">PSA9相場</label><input type="number" id="customP9" inputmode="numeric" value="28000" step="500" /></div>
+          <div><label class="field-label" for="customP8">PSA8相場</label><input type="number" id="customP8" inputmode="numeric" value="20000" step="500" /></div>
+        </div>
+        <div class="row-3" style="margin-top:6px;">
+          <div><label class="field-label" for="customVol">30日販売数</label><input type="number" id="customVol" inputmode="numeric" value="10" min="0" /></div>
+          <div><label class="field-label" for="customDays">平均売却日</label><input type="number" id="customDays" inputmode="numeric" value="10" min="1" /></div>
+          <div>
+            <label class="field-label" for="customFundaRank">ファンダランク</label>
+            <select id="customFundaRank"></select>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;">
+        <label class="field-label" for="buyPrice">店頭購入価格（税込・円）</label>
+        <input type="number" id="buyPrice" inputmode="numeric" step="500" min="0" />
+      </div>
+    </section>
+
+    <!-- PSA Price Tiles -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">PSA グレード別販売相場</h2>
+        <span class="muted" id="priceSourceNote">店頭差額を表示</span>
+      </div>
+      <div class="row-3" id="priceTiles"></div>
+    </section>
+
+    <!-- Chart -->
+    <section class="card" id="chartCard">
+      <div class="card-head chart-head">
+        <div>
+          <h2 class="card-title">相場トレンド・売れ行き</h2>
+          <div class="muted" id="chartRangeMeta">週次プロット（棒＝週間販売数）</div>
+        </div>
+        <div class="tabs" id="rangeTabs">
+          <button class="tab-btn active" data-range="1m">1M</button>
+          <button class="tab-btn" data-range="3m">3M</button>
+          <button class="tab-btn" data-range="6m">6M</button>
+          <button class="tab-btn" data-range="1y">1年</button>
+          <button class="tab-btn" data-range="all">全期間</button>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="trendChart"></canvas>
+        <div id="chartFallback" class="muted hidden" style="padding:20px 0; text-align:center;">
+          オフライン等でChart.jsを読み込めませんでした。
+        </div>
+      </div>
+    </section>
+
+    <!-- Fundamental Card -->
+    <section class="card" id="fundaCard">
+      <div class="card-head">
+        <h2 class="card-title">ファンダメンタル評価</h2>
+        <button class="btn btn-sm" id="btnEditFunda">編集</button>
+      </div>
+      <div class="funda-score-row">
+        <div class="rank-circle" id="fundaRankCircle">-</div>
+        <div style="min-width:0; flex:1;">
+          <div style="font-weight:800; font-size:14px;" id="fundaScoreText">-</div>
+          <div class="muted" id="fundaHeadline">-</div>
+        </div>
+      </div>
+      <div class="tag-row" id="fundaTags"></div>
+      <div id="fundaAxes"></div>
+      <div class="muted" style="margin-top:6px;" id="fundaMeta"></div>
+
+      <!-- Inline Funda Editor -->
+      <div id="fundaEditor" class="hidden" style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
+        <div class="sub-title">手動上書き（ブラウザ保存・データ更新で消えません）</div>
+        <div id="fundaAxisInputs" style="display:flex; flex-direction:column; gap:6px;"></div>
+        <div style="margin-top:8px;">
+          <label class="field-label" for="fundaMemoInput">1行メモ（ヘッドライン）</label>
+          <input type="text" id="fundaMemoInput" />
+        </div>
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <button class="btn btn-primary" id="btnSaveFunda">保存</button>
+          <button class="btn btn-danger" id="btnResetFunda">上書き解除</button>
+          <button class="btn" id="btnCancelFunda">閉じる</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible Details -->
+    <details class="acc" id="detailsSection">
+      <summary>
+        <span>詳細・リスク・売れ行き・設定を見る</span>
+        <span class="muted">タップで開閉</span>
+      </summary>
+      <div class="acc-body">
+        <div class="sub-sec">
+          <h3 class="sub-title">判定チェック・注意フラグ</h3>
+          <div id="gateDetailBox"></div>
+        </div>
+
+        <div class="sub-sec">
+          <h3 class="sub-title">売れ行き・流動性（直近30日）</h3>
+          <div id="liquidityBox"></div>
+        </div>
+
+        <div class="sub-sec">
+          <h3 class="sub-title">ダウンサイド試算・下落ストレス耐性</h3>
+          <div id="downsideBox"></div>
+        </div>
+
+        <div class="sub-sec">
+          <h3 class="sub-title">参考値（判定には不使用）</h3>
+          <div id="refBox"></div>
+        </div>
+
+        <div class="sub-sec">
+          <h3 class="sub-title">相場価格の手動上書き（入力時は鮮度ゲート解除）</h3>
+          <div class="row-3">
+            <div><label class="field-label" for="ovPsa10">PSA10</label><input type="number" id="ovPsa10" inputmode="numeric" placeholder="未上書き" step="500" /></div>
+            <div><label class="field-label" for="ovPsa9">PSA9</label><input type="number" id="ovPsa9" inputmode="numeric" placeholder="未上書き" step="500" /></div>
+            <div><label class="field-label" for="ovPsa8">PSA8</label><input type="number" id="ovPsa8" inputmode="numeric" placeholder="未上書き" step="500" /></div>
+          </div>
+          <button class="btn btn-sm" id="btnResetOverride" style="margin-top:6px;">上書きをクリア</button>
+        </div>
+
+        <div class="sub-sec">
+          <h3 class="sub-title" id="psaPlanTitle">PSA鑑定プラン・付帯費用</h3>
+          <select id="planSelect"></select>
+          <div id="planNotice"></div>
+          <div class="row-3" style="margin-top:8px;">
+            <div><label class="field-label" for="feeInsurance">保険・返送(按分)</label><input type="number" id="feeInsurance" inputmode="numeric" step="100" /></div>
+            <div><label class="field-label" for="feeAdmin">事務手数料(按分)</label><input type="number" id="feeAdmin" inputmode="numeric" step="50" /></div>
+            <div><label class="field-label" for="feeOutbound">往路送料・資材</label><input type="number" id="feeOutbound" inputmode="numeric" step="50" /></div>
+          </div>
+          <div class="muted" style="margin-top:4px;" id="totalPsaFeeText"></div>
+        </div>
+
+        <div class="sub-sec">
+          <h3 class="sub-title" id="channelTitle">販売チャネル・手数料</h3>
+          <select id="channelSelect"></select>
+          <div id="snkrdunkBox" style="margin-top:6px;">
+            <label class="field-label" id="snkrdunkRateLabel" for="snkrdunkRate">スニダン販売手数料率（%）</label>
+            <input type="number" id="snkrdunkRate" inputmode="decimal" step="0.5" min="0" max="30" />
+          </div>
+          <div id="customFeeBox" class="row-3 hidden" style="margin-top:6px;">
+            <div><label class="field-label" for="customRate">手数料率(%)</label><input type="number" id="customRate" inputmode="decimal" step="0.5" /></div>
+            <div><label class="field-label" for="customShip">送料(円)</label><input type="number" id="customShip" inputmode="numeric" step="10" /></div>
+            <div><label class="field-label" for="customTransfer">振込(円)</label><input type="number" id="customTransfer" inputmode="numeric" step="10" /></div>
+          </div>
+        </div>
+
+        <div class="sub-sec">
+          <h3 class="sub-title">判定履歴・CSVエクスポート</h3>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-primary" id="btnSaveHistory">現在の判定を保存</button>
+            <button class="btn" id="btnExportCsv">CSV出力</button>
+            <button class="btn btn-danger" id="btnClearHistory">履歴クリア</button>
+          </div>
+          <div id="historyList"></div>
+        </div>
+      </div>
+    </details>
+  </main>
+</div>
+
+<!-- Help Modal -->
+<div class="modal-bg" id="helpModal">
+  <div class="modal">
+    <div class="card-head">
+      <h2 class="card-title">指標・計算式の簡易説明</h2>
+      <button class="btn btn-sm" id="btnCloseHelp">閉じる</button>
+    </div>
+    <div class="muted" style="line-height:1.65; color:#334155;">
+      <p><b>前提：</b>目視で「PSA10を狙えそう」と判断した個体のみを入力します。推定10・検品減点・Gem Rate余裕度は判定に使用しません。</p>
+      <p><b>総コスト：</b>店頭価格 ＋ PSA鑑定料 ＋ 保険・返送料按分 ＋ 事務手数料按分 ＋ 往路送料・梱包材。</p>
+      <p><b>手取り：</b>各グレード売価 × (1 − 販売手数料率) − 販売送料 − 振込手数料（スニダンは3万円以上で300円、未満200円）。</p>
+      <p><b>PSA10想定利益 / ROI：</b>手取り(PSA10) − 総コスト。ROIは総コスト比。月利換算は「想定営業日÷20＋平均売却日÷30」で割った目安です。</p>
+      <p><b>下落ストレス耐性：</b>通常は返却時-15%、直近30日-10%以下の下落トレンド時は-25%でPSA10想定利益を再計算します。最悪ストレスは全体-25%時のPSA9損失額をチェックします。</p>
+      <p><b>参考値：</b>公式Gem Rateと損益分岐PSA10率は詳細欄に参考表示するのみで、判定結果には影響しません。</p>
+      <div id="pwaInstallWrap" class="hidden" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+        <button class="btn btn-primary" id="btnInstallPwa" style="width:100%;">ホーム画面に追加（PWAインストール）</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>

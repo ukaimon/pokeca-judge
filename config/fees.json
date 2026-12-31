@@ -1,0 +1,51 @@
+{
+  "updated_at": "2026-12",
+  "note": "2026年12月時点の目安値。改定時はこのファイルのみ更新する。",
+  "default_psa_plan": "value",
+  "default_channel": "snkrdunk",
+  "psa_plans": [
+    { "key": "bulk",     "label": "バルク（会員・15枚〜）", "fee_yen": 3980,  "declared_limit_yen": 80000,  "business_days": 90, "min_qty": 15 },
+    { "key": "value",    "label": "バリュー",               "fee_yen": 4980,  "declared_limit_yen": 80000,  "business_days": 75, "min_qty": 1 },
+    { "key": "standard", "label": "スタンダード",           "fee_yen": 9980,  "declared_limit_yen": 150000, "business_days": 60, "min_qty": 1 },
+    { "key": "priority", "label": "プライオリティ（旧レギュラー）", "fee_yen": 11980, "declared_limit_yen": 250000, "business_days": 45, "min_qty": 1 },
+    { "key": "express",  "label": "エクスプレス",           "fee_yen": 29980, "declared_limit_yen": 400000, "business_days": 25, "min_qty": 1 }
+  ],
+  "default_extra_fees": {
+    "insurance_and_return_yen": 1900,
+    "admin_fee_yen": 550,
+    "outbound_and_supplies_yen": 0
+  },
+  "channels": [
+    {
+      "key": "snkrdunk",
+      "label": "スニーカーダンク",
+      "fee_rate_pct": 9.5,
+      "fee_rate_note": "レギュラー会員目安（ランクにより7.0〜9.0%）",
+      "ship_fee_yen": 240,
+      "transfer_fee_rules": [
+        { "min_price": 30000, "fee_yen": 300 },
+        { "min_price": 0,     "fee_yen": 200 }
+      ]
+    },
+    {
+      "key": "mercari",
+      "label": "メルカリ",
+      "fee_rate_pct": 10.0,
+      "fee_rate_note": "ネコポス210円基準（ゆうパケットポスト215円 / mini 160円+封筒20円）",
+      "ship_fee_yen": 210,
+      "transfer_fee_rules": [
+        { "min_price": 0, "fee_yen": 200 }
+      ]
+    },
+    {
+      "key": "custom",
+      "label": "カスタム",
+      "fee_rate_pct": 10.0,
+      "fee_rate_note": "任意入力",
+      "ship_fee_yen": 210,
+      "transfer_fee_rules": [
+        { "min_price": 0, "fee_yen": 200 }
+      ]
+    }
+  ]
+}

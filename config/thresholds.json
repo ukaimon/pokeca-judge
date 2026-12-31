@@ -1,0 +1,96 @@
+{
+  "active_profile": "standard",
+  "eval_mode": "psa10_target",
+  "profiles": {
+    "standard": {
+      "stale_days_max": 14,
+      "hard_gates": {
+        "max_psa9_loss_ratio": 0.35,
+        "max_psa9_loss_yen": 20000,
+        "tail_stress_drop_pct": 25,
+        "tail_stress_loss_multiplier": 1.5
+      },
+      "buy": {
+        "min_roi_pct": 35,
+        "min_monthly_roi_pct": 8,
+        "max_psa9_loss_ratio": 0.30,
+        "max_psa9_loss_yen": 15000,
+        "min_risk_reward": 1.5,
+        "stress_drop_pct": 15,
+        "stress_drop_pct_downtrend": 25,
+        "min_stress_profit_yen": 0
+      },
+      "consider": {
+        "min_roi_pct": 18,
+        "min_monthly_roi_pct": 4,
+        "max_psa9_loss_ratio": 0.35,
+        "max_psa9_loss_yen": 20000,
+        "min_risk_reward": 0.8,
+        "min_stress_profit_ratio": -0.05
+      },
+      "price_tiers": [
+        { "max_price": 30000,  "min_profit_consider": 5000,  "min_profit_buy": 10000, "min_vol_gate": 5, "min_vol_buy": 10 },
+        { "max_price": 80000,  "min_profit_consider": 8000,  "min_profit_buy": 16000, "min_vol_gate": 3, "min_vol_buy": 7 },
+        { "max_price": 150000, "min_profit_consider": 14000, "min_profit_buy": 28000, "min_vol_gate": 2, "min_vol_buy": 5 },
+        { "max_price": null,   "min_profit_consider": 25000, "min_profit_buy": 50000, "min_vol_gate": 1, "min_vol_buy": 3 }
+      ],
+      "alerts": {
+        "pop_growth_30d_pct": 8,
+        "pop_low_sample_total": 30,
+        "price_surge_30d_pct": 35,
+        "downtrend_30d_pct": -10,
+        "funda_stale_days": 14,
+        "declared_value_buffer_yen": 5000
+      }
+    }
+  },
+  "funda_rules": {
+    "axis_points": {
+      "ip_popularity": [0, 8, 17, 25],
+      "card_prestige": [0, 7, 14, 20],
+      "catalyst":      [0, 8, 17, 25],
+      "overseas":      [0, 5, 10, 15],
+      "supply_safety": [0, 5, 10, 15]
+    },
+    "axis_labels": {
+      "ip_popularity": "キャラ・IP人気",
+      "card_prestige": "格・イラスト",
+      "catalyst":      "今後の材料",
+      "overseas":      "海外需要",
+      "supply_safety": "供給・絶版耐性"
+    },
+    "source_weights": {
+      "official": 1.0,
+      "primary_data": 0.7,
+      "secondary": 0.4,
+      "rumor": 0.0
+    },
+    "tag_clamp": { "min": -20, "max": 20 },
+    "ranks": [
+      { "rank": "S", "min": 80 },
+      { "rank": "A", "min": 65 },
+      { "rank": "B", "min": 45 },
+      { "rank": "C", "min": 0 }
+    ]
+  },
+  "funda_matrix": {
+    "buy": {
+      "S": { "verdict": "buy",      "sub": "最優先買い" },
+      "A": { "verdict": "buy",      "sub": "優先買い" },
+      "B": { "verdict": "buy",      "sub": "短期回転買い" },
+      "C": { "verdict": "consider", "sub": "慎重・短期限定" }
+    },
+    "consider": {
+      "S": { "verdict": "consider", "sub": "押し目検討" },
+      "A": { "verdict": "consider", "sub": "押し目検討" },
+      "B": { "verdict": "consider", "sub": "様子見" },
+      "C": { "verdict": "skip",     "sub": "見送り寄り" }
+    },
+    "skip": {
+      "S": { "verdict": "skip", "sub": "価格待ち" },
+      "A": { "verdict": "skip", "sub": "監視継続" },
+      "B": { "verdict": "skip", "sub": "見送り" },
+      "C": { "verdict": "skip", "sub": "完全見送り" }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# 元ダウンロードファイル・参考用単一HTML（公開対象外）
+code_artifact.html
+gemini-code-*.md
+gemini-code-*.json
+gemini-code-*.html
+pokeca_judge.html
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
