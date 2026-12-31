@@ -5,6 +5,10 @@ gemini-code-*.json
 gemini-code-*.html
 pokeca_judge.html
 
+# Secrets (never commit API keys)
+.env
+.env.*
+
 # OS / Editor / Python
 .DS_Store
 Thumbs.db

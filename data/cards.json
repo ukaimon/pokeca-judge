@@ -722,7 +722,7 @@
       "rarity": "SR",
       "set_name": "ポケモンカード151",
       "snkrdunk_url": "https://snkrdunk.com/search?keywords=%E3%83%95%E3%82%B7%E3%82%AE%E3%83%90%E3%83%8Aex%20184/165",
-      "pokeinvest_id": "",
+      "pokeinvest_id": "pi_28867",
       "is_dummy": false,
       "default_buy_price": 0,
       "price_updated_at": "2026-12-31",
@@ -797,34 +797,43 @@
       "rarity": "SR",
       "set_name": "ポケモンカード151",
       "snkrdunk_url": "https://snkrdunk.com/search?keywords=%E3%83%AA%E3%82%B6%E3%83%BC%E3%83%89%E3%83%B3ex%20185/165",
-      "pokeinvest_id": "",
+      "pokeinvest_id": "pi_28552",
       "is_dummy": false,
-      "default_buy_price": 0,
+      "default_buy_price": 6000,
       "price_updated_at": "2026-12-31",
       "sources": {
         "price": "manual_snkrdunk",
         "psa_pop": "manual"
       },
       "prices": {
-        "psa10": 0,
-        "psa9": 0,
-        "psa8": 0
+        "psa10": 13800,
+        "psa9": 6500,
+        "psa8": 3300
       },
       "volume_30d": {
-        "total": 0,
-        "psa10": null,
-        "psa9": null,
-        "psa8": null
+        "total": 35,
+        "psa10": 18,
+        "psa9": 8,
+        "psa8": 9
       },
-      "avg_days_to_sell": 10,
-      "trend_30d_pct": 0.0,
+      "avg_days_to_sell": 3,
+      "trend_30d_pct": 26.9,
       "psa_pop": {
-        "total": 0,
+        "total": 17770,
         "psa10": 0,
         "growth_30d_pct": 0.0
       },
       "history": {
-        "weekly": []
+        "weekly": [
+          {
+            "date": "2026-12-31",
+            "label": "26/12/31",
+            "psa10": 13800,
+            "psa9": 6500,
+            "psa8": 3300,
+            "volume": 8
+          }
+        ]
       },
       "funda": {
         "checked_at": "2026-12-31",
@@ -872,7 +881,7 @@
       "rarity": "SR",
       "set_name": "ポケモンカード151",
       "snkrdunk_url": "https://snkrdunk.com/search?keywords=%E3%82%AB%E3%83%A1%E3%83%83%E3%82%AF%E3%82%B9ex%20186/165",
-      "pokeinvest_id": "",
+      "pokeinvest_id": "pi_28539",
       "is_dummy": false,
       "default_buy_price": 0,
       "price_updated_at": "2026-12-31",
@@ -947,7 +956,7 @@
       "rarity": "SR",
       "set_name": "ポケモンカード151",
       "snkrdunk_url": "https://snkrdunk.com/search?keywords=%E3%82%A2%E3%83%BC%E3%83%9C%E3%83%83%E3%82%AFex%20187/165",
-      "pokeinvest_id": "",
+      "pokeinvest_id": "pi_28522",
       "is_dummy": false,
       "default_buy_price": 0,
       "price_updated_at": "2026-12-31",
@@ -1022,7 +1031,7 @@
       "rarity": "SR",
       "set_name": "ポケモンカード151",
       "snkrdunk_url": "https://snkrdunk.com/search?keywords=%E3%82%AD%E3%83%A5%E3%82%A6%E3%82%B3%E3%83%B3ex%20188/165",
-      "pokeinvest_id": "",
+      "pokeinvest_id": "pi_28747",
       "is_dummy": false,
       "default_buy_price": 0,
       "price_updated_at": "2026-12-31",
@@ -1097,7 +1106,7 @@
       "rarity": "SR",
       "set_name": "ポケモンカード151",
       "snkrdunk_url": "https://snkrdunk.com/search?keywords=%E3%83%97%E3%82%AF%E3%83%AA%E3%83%B3ex%20189/165",
-      "pokeinvest_id": "",
+      "pokeinvest_id": "pi_28885",
       "is_dummy": false,
       "default_buy_price": 0,
       "price_updated_at": "2026-12-31",
@@ -1172,7 +1181,7 @@
       "rarity": "SR",
       "set_name": "ポケモンカード151",
       "snkrdunk_url": "https://snkrdunk.com/search?keywords=%E3%83%95%E3%83%BC%E3%83%87%E3%82%A3%E3%83%B3ex%20190/165",
-      "pokeinvest_id": "",
+      "pokeinvest_id": "pi_28519",
       "is_dummy": false,
       "default_buy_price": 0,
       "price_updated_at": "2026-12-31",
@@ -1247,7 +1256,7 @@
       "rarity": "SR",
       "set_name": "ポケモンカード151",
       "snkrdunk_url": "https://snkrdunk.com/search?keywords=%E3%82%B4%E3%83%AD%E3%83%BC%E3%83%8B%E3%83%A3ex%20191/165",
-      "pokeinvest_id": "",
+      "pokeinvest_id": "pi_28645",
       "is_dummy": false,
       "default_buy_price": 0,
       "price_updated_at": "2026-12-31",
@@ -1322,7 +1331,7 @@
       "rarity": "SR",
       "set_name": "ポケモンカード151",
       "snkrdunk_url": "https://snkrdunk.com/search?keywords=%E3%82%AC%E3%83%AB%E3%83%BC%E3%83%A9ex%20192/165",
-      "pokeinvest_id": "",
+      "pokeinvest_id": "pi_28683",
       "is_dummy": false,
       "default_buy_price": 0,
       "price_updated_at": "2026-12-31",
@@ -1397,7 +1406,7 @@
       "rarity": "SR",
       "set_name": "ポケモンカード151",
       "snkrdunk_url": "https://snkrdunk.com/search?keywords=%E3%83%AB%E3%83%BC%E3%82%B8%E3%83%A5%E3%83%A9ex%20193/165",
-      "pokeinvest_id": "",
+      "pokeinvest_id": "pi_28673",
       "is_dummy": false,
       "default_buy_price": 0,
       "price_updated_at": "2026-12-31",
