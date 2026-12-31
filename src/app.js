@@ -183,6 +183,9 @@ function render() {
     ? "手動上書き中（鮮度ゲート解除）"
     : "店頭価格との差額";
 
+  const isUnpriced = !state.isCustom && !r.card.isManualPrice && r.card.prices.psa10 === 0;
+  $("unpricedHint").classList.toggle("hidden", !isUnpriced);
+
   const grades = [
     { key: "psa10", label: "PSA10" },
     { key: "psa9", label: "PSA9" },
@@ -668,6 +671,11 @@ function bindEvents() {
     delete state.priceOverrides[state.selectedId];
     syncOverrideInputs();
     render();
+  });
+  $("btnJumpOverride").addEventListener("click", () => {
+    $("detailsSection").open = true;
+    $("ovPsa10").scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => $("ovPsa10").focus(), 250);
   });
 
   // Chart range tabs
