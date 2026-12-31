@@ -533,13 +533,20 @@
     <section class="card">
       <div class="card-head">
         <h2 class="card-title">PSA グレード別販売相場</h2>
-        <span class="muted" id="priceSourceNote">店頭差額を表示</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="muted" id="priceSourceNote">店頭差額を表示</span>
+          <button class="btn btn-sm" id="btnFetchApi">最新取得</button>
+        </div>
       </div>
+      <div id="apiFetchStatus" class="muted hidden" style="margin-bottom:6px;"></div>
       <div id="unpricedHint" class="notice hidden" style="margin-top:0; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-        <span>相場未入力です。「スニダン ↗」で確認して入力すると即判定できます。</span>
+        <span>相場未入力です。「最新取得」または「相場を入力」で即判定できます。</span>
         <button class="btn btn-sm btn-primary" id="btnJumpOverride" style="flex-shrink:0;">相場を入力</button>
       </div>
       <div class="row-3" id="priceTiles"></div>
+      <div id="apiAttribution" class="muted hidden" style="margin-top:6px; text-align:right;">
+        <a href="https://www.pokeinvest.io" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">Prices by PokeInvest</a>
+      </div>
     </section>
 
     <!-- Chart -->
@@ -662,6 +669,27 @@
         </div>
 
         <div class="sub-sec">
+          <h3 class="sub-title">公式API自動取得（PokeInvest 無料枠）</h3>
+          <label class="field-label" for="apiProxyUrl">中継プロキシURL（Cloudflare Worker）</label>
+          <input type="text" id="apiProxyUrl" placeholder="https://xxxx.workers.dev" />
+          <div class="row-2" style="margin-top:6px; align-items:end;">
+            <div>
+              <label class="field-label" for="apiPriceFactor">国内相場補正係数（例: 0.90〜1.00）</label>
+              <input type="number" id="apiPriceFactor" inputmode="decimal" step="0.05" min="0.5" max="1.5" value="1.00" />
+            </div>
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; padding-bottom:8px; cursor:pointer;">
+              <input type="checkbox" id="apiAutoFetch" checked />
+              カード選択時に自動取得
+            </label>
+          </div>
+          <div style="display:flex; gap:6px; margin-top:6px; align-items:center; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="btnSaveApiSettings">API設定を保存</button>
+            <button class="btn btn-sm" id="btnClearApiCache">取得キャッシュ消去</button>
+            <span class="muted" id="apiSettingsNote">24時間キャッシュでAPI消費を節約</span>
+          </div>
+        </div>
+
+        <div class="sub-sec">
           <h3 class="sub-title">判定履歴・CSVエクスポート</h3>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn btn-primary" id="btnSaveHistory">現在の判定を保存</button>
@@ -693,7 +721,7 @@
         <button class="btn btn-primary" id="btnInstallPwa" style="width:100%;">ホーム画面に追加（PWAインストール）</button>
       </div>
       <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:8px;">
-        <span class="muted">アプリ版: v1.6</span>
+        <span class="muted">アプリ版: v1.7</span>
         <button class="btn btn-sm" id="btnForceReload">アプリを最新に更新</button>
       </div>
     </div>

@@ -12,6 +12,9 @@ import {
 
 const LS_FUNDA = "pokeca_judge_funda_overrides_v1";
 const LS_HIST = "pokeca_judge_history_v1";
+const LS_API_SETTINGS = "pokeca_judge_api_settings_v1";
+const LS_API_CACHE = "pokeca_judge_api_cache_v1";
+const API_CACHE_TTL_MS = 24 * 3600 * 1000;
 
 const VERDICT_LABELS = {
   buy: "買い",
@@ -32,7 +35,10 @@ const state = {
   chart: null,
   deferredInstallPrompt: null,
   fundaOverrides: loadLS(LS_FUNDA, {}),
-  history: loadLS(LS_HIST, [])
+  history: loadLS(LS_HIST, []),
+  apiSettings: loadLS(LS_API_SETTINGS, { proxyUrl: "", autoFetch: true, factor: 1.0 }),
+  apiCache: loadLS(LS_API_CACHE, {}),
+  fetchingCardId: null
 };
 
 function $(id) {
@@ -70,6 +76,19 @@ function kv(k, v) {
   return `<div class="kv"><span class="muted">${k}</span><b>${v}</b></div>`;
 }
 
+function getCachedApiData(cardId) {
+  const entry = state.apiCache?.[cardId];
+  if (!entry || !entry.fetchedAt) return null;
+  if (Date.now() - entry.fetchedAt > API_CACHE_TTL_MS) return null;
+  return entry;
+}
+
+function applyFactor(yen, factor) {
+  const v = Number(yen) || 0;
+  if (v <= 0) return 0;
+  return Math.round((v * factor) / 100) * 100;
+}
+
 function getEffectiveCard() {
   if (state.isCustom) {
     return {
@@ -99,13 +118,31 @@ function getEffectiveCard() {
   }
   const base = state.cards.find(c => c.id === state.selectedId) || state.cards[0];
   const ov = state.priceOverrides[base.id] || {};
+  const cached = getCachedApiData(base.id);
+  const factor = Number(state.apiSettings?.factor) || 1.0;
+
+  const mergedPrices = cached?.prices
+    ? {
+        psa10: applyFactor(cached.prices.psa10, factor),
+        psa9: applyFactor(cached.prices.psa9, factor),
+        psa8: applyFactor(cached.prices.psa8, factor)
+      }
+    : base.prices;
+
   return {
     ...base,
+    pokeinvest_id: cached?.pokeinvest_id || base.pokeinvest_id || "",
+    price_updated_at: cached?.price_updated_at || base.price_updated_at,
     prices: {
-      psa10: ov.psa10 ?? base.prices.psa10,
-      psa9: ov.psa9 ?? base.prices.psa9,
-      psa8: ov.psa8 ?? base.prices.psa8
+      psa10: ov.psa10 ?? mergedPrices.psa10,
+      psa9: ov.psa9 ?? mergedPrices.psa9,
+      psa8: ov.psa8 ?? mergedPrices.psa8
     },
+    volume_30d: cached?.volume_30d || base.volume_30d,
+    avg_days_to_sell: cached?.avg_days_to_sell ?? base.avg_days_to_sell,
+    trend_30d_pct: cached?.trend_30d_pct ?? base.trend_30d_pct,
+    psa_pop: cached?.psa_pop?.total ? cached.psa_pop : base.psa_pop,
+    isApiData: Boolean(cached),
     isManualPrice: ov.psa10 != null || ov.psa9 != null || ov.psa8 != null
   };
 }
@@ -181,10 +218,14 @@ function render() {
 
   $("priceSourceNote").textContent = r.card.isManualPrice
     ? "手動上書き中（鮮度ゲート解除）"
-    : "店頭価格との差額";
+    : r.card.isApiData
+      ? "PokeInvest自動取得（24hキャッシュ）"
+      : "店頭価格との差額";
 
   const isUnpriced = !state.isCustom && !r.card.isManualPrice && r.card.prices.psa10 === 0;
   $("unpricedHint").classList.toggle("hidden", !isUnpriced);
+  $("apiAttribution").classList.toggle("hidden", !r.card.isApiData);
+  $("btnFetchApi").classList.toggle("hidden", state.isCustom);
 
   const grades = [
     { key: "psa10", label: "PSA10" },
@@ -465,6 +506,66 @@ function syncOverrideInputs() {
   $("ovPsa8").value = ov.psa8 ?? "";
 }
 
+function setApiStatus(msg, isError = false) {
+  const el = $("apiFetchStatus");
+  if (!el) return;
+  if (!msg) {
+    el.classList.add("hidden");
+    el.textContent = "";
+    return;
+  }
+  el.classList.remove("hidden");
+  el.style.color = isError ? "var(--skip-fg)" : "var(--accent)";
+  el.textContent = msg;
+}
+
+async function fetchCardFromApi(card, { force = false } = {}) {
+  const proxyUrl = (state.apiSettings?.proxyUrl || "").trim().replace(/\/+$/, "");
+  if (!proxyUrl) {
+    if (force) {
+      $("detailsSection").open = true;
+      $("apiProxyUrl").scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => $("apiProxyUrl").focus(), 250);
+      setApiStatus("先に詳細設定の「中継プロキシURL」を設定してください。", true);
+    }
+    return;
+  }
+  if (!navigator.onLine) {
+    if (force) setApiStatus("オフラインのため取得できません（キャッシュ値を使用中）。", true);
+    return;
+  }
+  if (!force && getCachedApiData(card.id)) return;
+  if (state.fetchingCardId === card.id) return;
+
+  state.fetchingCardId = card.id;
+  $("btnFetchApi").disabled = true;
+  setApiStatus("PokeInvest APIから最新相場を取得中...");
+
+  try {
+    const params = new URLSearchParams({ code: card.code || "", name: card.name || "" });
+    const knownPiId = state.apiCache?.[card.id]?.pokeinvest_id || card.pokeinvest_id || "";
+    if (knownPiId) params.set("pi_id", knownPiId);
+
+    const res = await fetch(`${proxyUrl}/card?${params.toString()}`);
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+
+    state.apiCache[card.id] = { ...data, fetchedAt: Date.now() };
+    saveLS(LS_API_CACHE, state.apiCache);
+    setApiStatus(
+      `取得完了（1USD=${data.fx_usd_jpy}円換算 / ${data.matched_name || card.name}）`
+    );
+    if (state.selectedId === card.id) render();
+  } catch (err) {
+    setApiStatus(`取得失敗: ${err.message}`, true);
+  } finally {
+    state.fetchingCardId = null;
+    $("btnFetchApi").disabled = false;
+  }
+}
+
 function selectCard(id) {
   const card = state.cards.find(c => c.id === id);
   if (!card) return;
@@ -477,8 +578,19 @@ function selectCard(id) {
   $("searchResults").style.display = "none";
   $("buyPrice").value = card.default_buy_price;
   $("fundaEditor").classList.add("hidden");
+  setApiStatus("");
   syncOverrideInputs();
   render();
+
+  // Auto-fetch on card select when proxy URL is configured and cache is missing/expired
+  if (
+    state.apiSettings?.proxyUrl &&
+    state.apiSettings?.autoFetch &&
+    !getCachedApiData(card.id) &&
+    card.prices.psa10 === 0
+  ) {
+    fetchCardFromApi(card, { force: false });
+  }
 }
 
 function openFundaEditor() {
@@ -559,6 +671,11 @@ function hydrateConfigUI() {
       return `<option value="${esc(r.rank)}" ${selected ? "selected" : ""}>${esc(r.rank)} (${rep}点目安)</option>`;
     })
     .join("");
+
+  // Hydrate API settings UI
+  $("apiProxyUrl").value = state.apiSettings?.proxyUrl || "";
+  $("apiPriceFactor").value = state.apiSettings?.factor ?? 1.0;
+  $("apiAutoFetch").checked = state.apiSettings?.autoFetch !== false;
 }
 
 function renderSearchResults(openDropdown = true) {
@@ -749,6 +866,30 @@ function bindEvents() {
     a.download = `pokeca_history_${todayStr()}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  // On-demand API fetch & settings
+  $("btnFetchApi").addEventListener("click", () => {
+    if (state.isCustom) return;
+    const card = state.cards.find(c => c.id === state.selectedId);
+    if (card) fetchCardFromApi(card, { force: true });
+  });
+  $("btnSaveApiSettings").addEventListener("click", () => {
+    state.apiSettings = {
+      proxyUrl: $("apiProxyUrl").value.trim().replace(/\/+$/, ""),
+      factor: Math.max(0.5, Math.min(1.5, Number($("apiPriceFactor").value) || 1.0)),
+      autoFetch: $("apiAutoFetch").checked
+    };
+    saveLS(LS_API_SETTINGS, state.apiSettings);
+    $("apiSettingsNote").textContent = "保存しました";
+    render();
+  });
+  $("btnClearApiCache").addEventListener("click", () => {
+    state.apiCache = {};
+    saveLS(LS_API_CACHE, state.apiCache);
+    $("apiSettingsNote").textContent = "キャッシュを消去しました";
+    setApiStatus("");
+    render();
   });
 
   // Help modal
