@@ -160,14 +160,15 @@ def import_sets(set_ids, rarities, max_workers=10, do_sync=True, limit_per_set=0
                 continue
 
             name = str(d.get("name") or "").strip()
-            kw = urllib.parse.quote(f"{name} {code} PSA10")
+            query_code = f"{local_id}/{official_count}" if official_count and not is_promo_set else code
+            kw = urllib.parse.quote(f"{name} {query_code}".strip())
             row = {
                 "id": cid,
                 "code": code,
                 "name": name,
                 "rarity": rarity,
                 "set_name": set_name,
-                "snkrdunk_url": f"https://snkrdunk.com/search/result?keyword={kw}",
+                "snkrdunk_url": f"https://snkrdunk.com/search?keywords={kw}",
                 "psa10": 0,
                 "psa9": 0,
                 "psa8": 0,

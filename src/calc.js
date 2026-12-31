@@ -423,11 +423,18 @@ export function normalizeSearchText(str) {
 }
 
 export function getSnkrdunkUrl(card) {
-  if (card?.snkrdunk_url && /^https?:\/\//i.test(card.snkrdunk_url)) {
+  if (
+    card?.snkrdunk_url &&
+    /^https?:\/\//i.test(card.snkrdunk_url) &&
+    !card.snkrdunk_url.includes("/search/result")
+  ) {
     return card.snkrdunk_url;
   }
-  const kw = `${card?.name || ""} ${card?.code || ""} PSA10`.trim();
-  return `https://snkrdunk.com/search/result?keyword=${encodeURIComponent(kw)}`;
+  const code = String(card?.code || "").trim();
+  const numMatch = code.match(/\d+\/\d+/);
+  const queryCode = numMatch ? numMatch[0] : code;
+  const kw = `${card?.name || ""} ${queryCode}`.trim();
+  return `https://snkrdunk.com/search?keywords=${encodeURIComponent(kw)}`;
 }
 
 export function filterCards(cards, { query = "", rarity = "ALL" } = {}) {

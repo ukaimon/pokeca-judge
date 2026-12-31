@@ -301,8 +301,13 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
     function snkrUrlOf(c) {
-      if (c.snkrdunk_url && /^https?:\/\//i.test(c.snkrdunk_url)) return c.snkrdunk_url;
-      return `https://snkrdunk.com/search/result?keyword=${encodeURIComponent(`${c.name || ""} ${c.code || ""} PSA10`.trim())}`;
+      if (c.snkrdunk_url && /^https?:\/\//i.test(c.snkrdunk_url) && !c.snkrdunk_url.includes("/search/result")) {
+        return c.snkrdunk_url;
+      }
+      const code = String(c.code || "").trim();
+      const m = code.match(/\d+\/\d+/);
+      const q = `${c.name || ""} ${m ? m[0] : code}`.trim();
+      return `https://snkrdunk.com/search?keywords=${encodeURIComponent(q)}`;
     }
 
     async function api(url, opts) {
